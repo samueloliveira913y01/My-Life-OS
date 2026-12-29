@@ -104,7 +104,7 @@ const Sync={
  merge(ch){const hit=new Set();for(const x of ch){if(x.type==='removed')continue;const b=x.doc.data(),r=b?.r;if(!r||!COLLS.includes(b.c)||!/^[\w-]{1,60}$/.test(r.id))continue;if(num(r.u)>num(Store.raw[b.c][r.id]?.u)){Store.raw[b.c][r.id]=JSON.parse(JSON.stringify(r));hit.add(b.c)}}
   if(!hit.size)return;for(const c of hit)Store.persist(c);if(hit.has('journal')||hit.has('letters')||hit.has('settings'))Crypt.refresh();Store.onchange()},
  reconcile(docs){const rem={};for(const d of docs)rem[d.id]=num(d.data()?.r?.u);for(const c of COLLS)for(const r of Object.values(Store.raw[c]))if(r.u>0&&r.u>(rem[c+'~'+r.id]??-1))this.pend.set(c+'~'+r.id,[c,r.id]);this.run()},
- push(c,id){if(!this.ready)return;this.pend.set(c+'~'+id,[c,id]);this.run()},
+ push(c,id){if(Drive.on)return Drive.touch();if(!this.ready)return;this.pend.set(c+'~'+id,[c,id]);this.run()},
  fly:new Set(),
  run(){if(!this.ready)return;for(const[k,[c,id]]of this.pend){if(this.busy>=3)break;if(this.fly.has(k))continue;this.pend.delete(k);this.fly.add(k);this.busy++;this.send(k,c,id)}
   this.set(this.busy||this.pend.size?'busy':'ok')},

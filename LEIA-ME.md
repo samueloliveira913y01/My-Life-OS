@@ -28,22 +28,41 @@ Na primeira abertura, crie uma senha de pelo menos 8 caracteres. Faça isso em c
 ## O endereço é público. Meus dados também?
 Não. O endereço entrega só o app vazio. Quem abrir em outro aparelho verá "Crie seu acesso", sem nada seu. Seus registros nunca são enviados ao GitHub. O código cita seu primeiro nome, o SBT, a DIZER e o Mackenzie. **Nunca envie um arquivo de backup para o repositório.**
 
+## 4. Conectar o Google (sincronização, agenda, e-mails e avisos)
+Você cria uma vez um "ID do cliente" na sua própria conta Google. É gratuito.
+
+1. No computador, entre em https://console.cloud.google.com/auth/overview/personal com a conta Google que você usa na agenda.
+2. Escolha **criar um projeto** e o tipo **Aplicativo da Web**. Nome: `MY LIFE OS`.
+3. Em **URIs de redirecionamento autorizados**, adicione o endereço exato do app, com maiúsculas e a barra final. Exemplo: `https://SEU-USUARIO.github.io/My-Life-OS/`.
+4. Deixe desmarcada a opção de agente de IA, aceite os termos e clique em **Continuar**.
+5. Copie o **ID do cliente** (termina em `.apps.googleusercontent.com`). Não use nem compartilhe a **chave secreta**.
+6. Na Biblioteca de APIs, com esse projeto selecionado, confirme que estão ativadas: **Google Drive API**, **Google Calendar API** e **Gmail API**.
+7. Coloque o ID no arquivo `js/config.js`, entre as aspas, ou cole em **Ajustes > Conta Google** em cada aparelho.
+8. No app, em cada aparelho: **Ajustes > Conectar com Google**, a mesma conta, marcando as três permissões.
+
+O que cada permissão faz:
+- **Drive:** só uma pasta oculta do próprio app, usada para sincronizar. O app não vê seus outros arquivos.
+- **Agenda:** lê sua agenda e cria, altera e exclui os eventos do app.
+- **Gmail:** só remetente e assunto. O app não consegue ler o conteúdo.
+
+## Avisos
+- **Com o app fechado:** quem avisa é a Google Agenda. Tenha o app Google Agenda no celular com notificações ligadas. Em **Ajustes > Google Agenda e avisos**, escolha a antecedência, o resumo da manhã, o lembrete da noite e a revisão de domingo.
+- **Com o app aberto:** ligue **Ajustes > Avisos neste aparelho**.
+- O resumo da manhã é criado para os próximos 14 dias e se renova quando você abre o app.
+
 ## Limites do armazenamento local
-- Computador e celular NÃO se atualizam sozinhos nesta versão. Leve os dados em **Ajustes > Exportar JSON** e **Importar JSON > Mesclar**.
-- Limpar os dados do navegador ou desinstalar o app apaga os registros daquele aparelho.
-- Janela anônima não guarda nada.
-- O limite costuma ficar perto de 5 MB, suficiente para milhares de registros de texto.
-- Exporte um backup a cada duas semanas. O app lembra você.
+- Sem conectar o Google, computador e celular não se atualizam sozinhos. Use o backup para levar dados de um para o outro.
+- Com o Google, cada aparelho sincroniza com o app aberto e com internet. Se o mesmo registro mudar nos dois ao mesmo tempo, vale a alteração mais recente.
+- A cópia no Drive é protegida pela sua conta Google, não pela senha do app. Mantenha a verificação em duas etapas ligada.
+- Limpar os dados do navegador ou desinstalar o app apaga os registros daquele aparelho. A cópia no Drive volta ao reconectar.
+- Janela anônima não guarda nada. O limite costuma ficar perto de 5 MB.
 
 ## Backup
 - **Protegido por senha:** só abre com a senha que estava em uso na exportação.
 - **Sem proteção:** qualquer pessoa com o arquivo consegue ler. Serve de garantia se você esquecer a senha.
 
-## Google Agenda
-A ligação direta com Google Agenda e Gmail funciona só no app aberto pelo Claude. Aqui, use **Ajustes > Exportar agenda (.ics)** e importe em calendar.google.com, em **Configurações > Importar**.
-
 ## Atualizar o app
-Envie os arquivos novos para o mesmo repositório, por cima dos antigos. Seus dados continuam no aparelho.
+Envie os arquivos novos para o mesmo repositório, por cima dos antigos. Seus dados continuam no aparelho. Se você já preencheu o `js/config.js`, mantenha o seu ID nele.
 
 ## Créditos
 Fonte Inter (SIL OFL). Ícones Lucide (ISC). Dados de alimentos: TACO, NEPA/Unicamp.
