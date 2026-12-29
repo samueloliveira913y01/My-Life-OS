@@ -52,23 +52,28 @@ const G={
  pending(){const t=today(),l=new Set;for(const c in GT)for(const r of Object.values(Store.raw[c])){const k=c+'-'+r.id,m=this.map(k),o=this.item(c,r);if(m||(o&&!o.done&&(o.date>=t||o.to>=t)))l.add(k)}for(const k in Store.raw.gcal)if(this.map(k))l.add(k);for(const k of this.days())l.add(k);if(this.cfg().nit)l.add('noite-1');if(this.cfg().rev)l.add('revisao-1');return l},
  async all(){for(const k of this.pending())this.q.add(k);LS.set('mlos:gq',[...this.q]);this.have.clear();await this.run();if(this.st!=='err')await this.need(ui.day.slice(0,7))},
  /* Leitura: eventos do Google aparecem no app só enquanto ele está aberto, sem cópia salva */
- async need(ym){if(!this.on()||this.load||this.have.has(ym))return;this.load=true;this.have.add(ym);const was=JSON.stringify([...this.ev.values()]);
-  try{await this.fetch(addD(ym+'-01',-7),addD(ym+'-01',45))}catch(x){this.set('err',this.why(x))}this.load=false;this.seen=Date.now();if(JSON.stringify([...this.ev.values()])!==was||this.st==='err')render()},
+ async need(ym){if(!this.on()||this.have.has(ym))return;if(this.load){this.nxt=ym;return}this.load=true;this.have.add(ym);const was=JSON.stringify([...this.ev.values()]);
+  try{await this.fetch(addD(ym+'-01',-7),addD(ym+'-01',45))}catch(x){this.set('err',this.why(x))}this.load=false;this.seen=Date.now();if(JSON.stringify([...this.ev.values()])!==was||this.st==='err')render();const l=$('#gpl');if(l)l.textContent=gPl();if(this.nxt){const n=this.nxt;this.nxt='';this.need(n)}},
  pull(){if(!this.on()||this.load)return;this.have.clear();this.need(ui.day.slice(0,7));if(ui.day.slice(0,7)!==today().slice(0,7))setTimeout(()=>this.need(today().slice(0,7)),1500)},
  async fetch(a,b){const got=[];let pageToken;for(let i=0;i<5;i++){const r=(await this.call('list_events',{startTime:a+'T00:00:00',endTime:b+'T00:00:00',pageSize:250,orderBy:'startTime',...(pageToken?{pageToken}:{})},{cache:{staleTime:0,gcTime:0}})).payload;got.push(...(r?.events||[]));if(!(pageToken=r?.nextPageToken))break}
+  if(!self.claude)got.push(...await GX.extras(a,b));const refs=new Set;for(const c in GT)for(const r of Object.values(Store.raw[c]))if(!r.del)refs.add((c+r.id).replace(/-/g,''));
   for(const[k,v]of this.ev)if(v.date>=a&&v.date<b)this.ev.delete(k);
   const mine={};for(const k in Store.raw.gcal){const m=this.map(k);if(m?.ev)mine[m.ev]=[k,m]}let moved=0;
   for(const x of got){if(!x?.id||x.status==='cancelled')continue;const s=x.start||{},z=x.end||{};let date,time='',end='';if(s.dateTime){const d=new Date(s.dateTime),f=new Date(z.dateTime||s.dateTime);if(isNaN(d))continue;date=iso(d);time=p2(d.getHours())+':'+p2(d.getMinutes());end=p2(f.getHours())+':'+p2(f.getMinutes())}else if(isD(s.date))date=s.date;else continue;
    const me=mine[x.id];if(me){moved+=this.adopt(me[0],me[1],[date,time,end]);continue}
-   if(mine[x.recurringEventId]||/Criado pelo MY LIFE OS/.test(x.description||''))continue;
-   this.ev.set(x.id,{id:x.id,title:String(x.summary||'Sem título'),date,time,end,to:!time&&isD(z.date)?addD(z.date,-1):date,place:String(x.location||''),url:x.htmlLink||'',desc:String(x.description||'')})}
+   if(mine[x.recurringEventId]||this.own(x.description,refs))continue;
+   this.ev.set(x.id,{id:x.id,title:String(x.summary||'Sem título'),date,time,end,to:!time&&isD(z.date)?addD(z.date,-1):time&&z.dateTime?iso(new Date(new Date(z.dateTime)-6e4)):date,cal:x.cal||'',done:!!x.dn,place:String(x.location||''),url:x.htmlLink||'',desc:String(x.description||'')})}
   if(moved)toast(pl(moved,'item atualizado','itens atualizados')+' conforme a Google Agenda')},
+ own(d,refs){const m=/Criado pelo MY LIFE OS, ref (\w+)/.exec(d||'');return!!m&&(/^(plano|noite|revisao|diario)\d/.test(m[1])||refs.has(m[1]))},
+ /* Avisos que o app cria na Agenda, para o Planejamento mostrar igual */
+ notes(a,b){if(!this.cfg().on)return[];const o=[],k=this.cfg();for(let d=a<today()?today():a;d<=b;d=addD(d,1)){if(k.dly&&d<=addD(today(),13))o.push({c:'nt',id:'dly',r:{},date:d,time:k.dly,title:'Resumo do dia',kind:'Aviso',cat:'',cls:'av'});if(k.nit)o.push({c:'nt',id:'nit',r:{},date:d,time:k.nit,title:'Feche o dia',kind:'Aviso',cat:'',cls:'av'});if(k.rev&&dow(d)===6)o.push({c:'nt',id:'rev',r:{},date:d,time:k.rev,title:'Revisão da semana',kind:'Aviso',cat:'',cls:'av'})}return o},
  /* Se você mudou o horário no Google e não mexeu no app, o app acompanha */
  adopt(k,m,g){const i=k.indexOf('-'),c=k.slice(0,i),id=k.slice(i+1),f=GMOVE[c],r=f&&Store.get(c,id);if(!r||!m.at||g.join('|')===m.at)return 0;const o=this.item(c,r);if(!o||this.span(o).join('|')!==m.at)return 0;
   const n={...r,[f]:g[0]};if(c!=='projects')n.time=g[1];if(['events','recs'].includes(c))n.end=g[2];const o2=this.item(c,n),b=this.body(k,o2);this.save(k,{...m,sig:hash(JSON.stringify(b)),at:g.join('|')});Store.put(c,n,true);return 1},
  async connect(){this.set('busy');try{await this.call('list_events',{startTime:today()+'T00:00:00',endTime:addD(today(),1)+'T00:00:00',pageSize:1},{cache:false});Store.setCfg('gcal',{...this.cfg(),on:1});this.set('ok');this.need(today().slice(0,7));return true}catch(x){this.set('err',this.why(x));return false}},
  async purge(){for(const k in Store.raw.gcal){const m=this.map(k);if(!m)continue;try{if(m.ev)await this.call('delete_event',{eventId:m.ev,notificationLevel:'NONE'})}catch(x){if(!this.gone(x)){this.set('err',this.why(x));return false}}this.save(k,null)}this.q.clear();LS.set('mlos:gq',[]);return true}
 };
+const gPl=()=>G.st==='err'?G.err:G.load?'Atualizando a Google Agenda.':`Google Agenda atualizada às ${new Date(G.seen||Date.now()).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}.`;
 function gLine(){return G.st==='busy'?`Enviando para a Google Agenda${G.q.size?`, ${pl(G.q.size,'item restante','itens restantes')}`:''}`:G.err||(G.last?`Sincronizado às ${new Date(G.last).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`:'Conectado')}
 function gDraw(){if(route==='ajustes')render();else{const l=$('#gline');if(l)l.textContent=gLine()}}
 const gsel=(k,l,op,v)=>`<div class="fld h"><label for="g-${k}">${l}</label><select id="g-${k}" data-g="${k}">${op.map(([a,b])=>`<option value="${a}" ${a===String(v)?'selected':''}>${b}</option>`).join('')}</select></div>`;

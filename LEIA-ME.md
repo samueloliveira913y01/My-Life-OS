@@ -36,13 +36,14 @@ Você cria uma vez um "ID do cliente" na sua própria conta Google. É gratuito.
 3. Em **URIs de redirecionamento autorizados**, adicione o endereço exato do app, com maiúsculas e a barra final. Exemplo: `https://SEU-USUARIO.github.io/My-Life-OS/`.
 4. Deixe desmarcada a opção de agente de IA, aceite os termos e clique em **Continuar**.
 5. Copie o **ID do cliente** (termina em `.apps.googleusercontent.com`). Não use nem compartilhe a **chave secreta**.
-6. Na Biblioteca de APIs, com esse projeto selecionado, confirme que estão ativadas: **Google Drive API**, **Google Calendar API** e **Gmail API**.
+6. Na Biblioteca de APIs, com esse projeto selecionado, confirme que estão ativadas: **Google Drive API**, **Google Calendar API**, **Gmail API** e **Google Tasks API**.
 7. Coloque o ID no arquivo `js/config.js`, entre as aspas, ou cole em **Ajustes > Conta Google** em cada aparelho.
-8. No app, em cada aparelho: **Ajustes > Conectar com Google**, a mesma conta, marcando as três permissões.
+8. No app, em cada aparelho: **Ajustes > Conectar com Google**, a mesma conta, marcando todas as permissões.
 
 O que cada permissão faz:
 - **Drive:** só uma pasta oculta do próprio app, usada para sincronizar. O app não vê seus outros arquivos.
 - **Agenda:** lê sua agenda e cria, altera e exclui os eventos do app.
+- **Outras agendas e Google Tarefas:** só leitura, para aparecerem no Planejamento.
 - **Gmail:** só remetente e assunto. O app não consegue ler o conteúdo.
 
 ## Avisos

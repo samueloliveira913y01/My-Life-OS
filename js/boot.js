@@ -1,6 +1,6 @@
 'use strict';
 /* ===== Início ===== */
-function start(){Store.ns=LS.get('mlos:ns','local');Store.load();onHash();if(self.claude){Sync.init();G.init()}else GX.start().then(()=>{G.init();render()});Notif.tick();setInterval(()=>Notif.tick(),30e3);Desk.init();setInterval(idle,15e3);document.addEventListener('visibilitychange',()=>document.hidden||idle())}
+function start(){Store.ns=LS.get('mlos:ns','local');Store.load();onHash();if(self.claude){Sync.init();G.init()}else GX.start().then(()=>{G.init();render()});Notif.tick();setInterval(()=>Notif.tick(),30e3);Desk.init();setInterval(idle,15e3);if(!self.claude)setInterval(()=>{if(Date.now()-seen>9e4)GX.renew()},3e4);document.addEventListener('visibilitychange',()=>document.hidden||idle())}
 theme();
 GX.boot().then(away=>{if(away)return;
 if(Vault.locked())gateLogin(start);

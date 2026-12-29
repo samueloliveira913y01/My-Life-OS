@@ -6,7 +6,16 @@ const S=a=>a.map(x=>[x,x]);
 const catsOf=k=>Store.all('cats').filter(c=>c.kind===k).sort((a,b)=>num(a.o)-num(b.o)||String(a.name).localeCompare(b.name));
 const catN=id=>{const c=Store.raw.cats[id];return c&&!c.del?c.name:'Sem categoria'};
 const pick=(c,f='name',none='Nenhum')=>()=>[['',none],...Store.all(c).map(r=>[r.id,r[f]]).sort((a,b)=>String(a[1]).localeCompare(b[1]))];
-const isVR=r=>r.type==='r'?r.acc==='vr':r.card==='vr';
+/* Tipo do cartão: crédito tem fatura; VR só tem o dia em que cai */
+const cKind=c=>c?.kind||(/\b(vr|va)\b|vale|refei/i.test(c?.name||'')?'vr':'cred');
+const isVR=r=>r.type==='r'?r.acc==='vr':r.card==='vr'||(!!r.card&&!!Store.raw.cards[r.card]?.name&&cKind(Store.raw.cards[r.card])==='vr');
+const vrCards=()=>Store.all('cards').filter(c=>cKind(c)==='vr');
+const vrOn=(ym,day)=>{const l=+addD(ymAdd(ym,1)+'-01',-1).slice(8);return ym+'-'+p2(Math.min(l,num(day)))};
+const vrNext=c=>{if(!num(c?.day))return'';const y=today().slice(0,7),d=vrOn(y,c.day);return d>=today()?d:vrOn(ymAdd(y,1),c.day)};
+/* Parcelas: divide em centavos, e as primeiras ficam com a sobra */
+const isParc=r=>r.type!=='r'&&!!r.part&&(!!r.inst||r.nat!=='f');
+const parcs=v=>{const n=clamp(Math.round(num(v._n)),2,72),k=clamp(Math.round(num(v._k)),1,n),x=typeof v.value==='number'?v.value:parseMoney(v.value),c=Math.round(x*100);return{n,k,vals:Array.from({length:n},(_,i)=>v._vt==='p'?x:(Math.floor(c/n)+(i<c%n?1:0))/100)}};
+const parcTxt=v=>{const{n,k,vals}=parcs(v);if(!(vals[0]>0)||!isD(v.date))return'Preencha o valor e a data para ver as parcelas.';const l=vals.slice(k-1);return`${k>1?`Parcelas ${k} a ${n}`:pl(n,'parcela','parcelas')} de ${brl(l[0])}${l.at(-1)!==l[0]?' (as últimas de '+brl(l.at(-1))+')':''}, de ${fD(v.date)} a ${fD(addM(v.date,n-k))}. ${k>1?'Falta pagar':'Total'} ${brl(sumBy(l,x=>x))}.`};
 const nm=(c,id,f='name')=>Store.get(c,id)?.[f]||'';
 const AREAS={Carreira:['Crescimento profissional','Criação Publicitária e Produção','Novas ferramentas','Cursos e especializações'],Financeiro:['Reserva financeira','Investimentos','Construção de patrimônio','Organização de despesas','Metas de renda'],Pessoal:['Experiências','Viagens','Desenvolvimento pessoal','Novos projetos'],'Saúde':['Atividade física e frequência','Alimentação','Bem-estar','Consistência nos hábitos'],Espiritual:['Leitura bíblica','Oração','Devocional','Atividades da igreja']};
 const HOR=[['curto','Curto prazo'],['medio','Médio prazo'],['longo','Longo prazo']];
@@ -52,9 +61,14 @@ tx:{n:'Lançamento',nv:'Novo lançamento',nk:'desc',f:[
  {k:'desc',l:'Descrição',req:1},{k:'date',l:'Data',t:'date',req:1,def:today,h:1},
  {k:'cat',l:'Categoria',t:'select',opts:()=>catsOf('gasto').map(c=>[c.id,c.name]),def:'g-11',h:1,if:r=>r.type!=='r'},
  {k:'src',l:'Origem',t:'select',opts:S(['Estágio','DIZER','Freela','Família','Rendimentos','Outros']),h:1,if:r=>r.type==='r'&&r.acc!=='vr'},{k:'acc',l:'Entrou em',t:'select',opts:[['','Conta ou dinheiro'],['vr','VR (recarga)']],h:1,if:r=>r.type==='r'},
- {k:'nat',l:'Natureza',t:'select',opts:[['v','Variável'],['f','Fixa']],def:'v',h:1},{k:'card',l:'Pago com',t:'select',opts:()=>{const[a,...l]=pick('cards','name','Conta, Pix ou dinheiro')();return[a,['vr','VR (vale-refeição)'],...l]},h:1,if:r=>r.type!=='r'},
- ...REP(REPM),{k:'notes',l:'Observações',t:'area'}],check:r=>r.value<=0?['value','Informe um valor maior que zero.']:null},
-cards:{n:'Cartão',nv:'Novo cartão',nk:'name',f:[{k:'name',l:'Apelido do cartão',req:1,hint:'Só um nome para reconhecer. Não registre o número do cartão.'},{k:'limit',l:'Limite',t:'money',h:0},{k:'close',l:'Dia do fechamento',t:'number',min:1,max:28,def:1,req:1,h:1},{k:'due',l:'Dia do vencimento',t:'number',min:1,max:28,def:10,req:1,h:1}]},
+ {k:'nat',l:'Natureza',t:'select',opts:[['v','Variável'],['f','Fixa']],def:'v',h:1},{k:'card',l:'Pago com',t:'select',get:r=>isVR(r)?'vr':r.card,opts:()=>{const[a,...l]=pick('cards','name','Conta, Pix ou dinheiro')();return[a,['vr','VR (vale-refeição)'],...l.filter(x=>cKind(Store.get('cards',x[0]))!=='vr')]},h:1,if:r=>r.type!=='r'},
+ {k:'_every',l:'Parcelar ou repetir',t:'select',nw:1,opts:v=>[['','Uma vez, à vista'],...(v.type!=='r'&&v.card!=='vr'?[['p','Parcelado']]:[]),['m','Repete todo mês']]},
+ {k:'_rep',l:'Quantas vezes no total',t:'number',def:12,min:1,max:60,nw:1,if:v=>v._every==='m'},
+ {k:'_n',l:'Número de parcelas',t:'number',def:2,min:2,max:72,nw:1,h:1,if:v=>v._every==='p'},{k:'_vt',l:'O valor informado é',t:'select',opts:[['t','O total da compra'],['p','De cada parcela']],def:'t',nw:1,h:1,if:v=>v._every==='p'},
+ {k:'_k',l:'Começar pela parcela',t:'number',def:1,min:1,max:72,nw:1,if:v=>v._every==='p',hint:'Já pagou algumas? Informe o número da próxima e, em Data, quando ela vence.'},
+ {k:'_pre',t:'pre',txt:parcTxt,nw:1,if:v=>v._every==='p'},
+ {k:'notes',l:'Observações',t:'area'}],check:r=>r.value<=0?['value','Informe um valor maior que zero.']:null},
+cards:{n:'Cartão',nv:'Novo cartão',nk:'name',f:[{k:'kind',l:'Tipo',t:'select',get:cKind,opts:[['cred','Cartão de crédito'],['vr','VR (vale-refeição)']],def:'cred'},{k:'name',l:'Apelido do cartão',req:1,hint:'Só um nome para reconhecer. Não registre o número do cartão.'},{k:'day',l:'Cai no dia',t:'number',min:1,max:31,req:1,h:1,if:v=>v.kind==='vr'},{k:'amt',l:'Valor da recarga',t:'money',h:1,if:v=>v.kind==='vr'},{k:'limit',l:'Limite',t:'money',if:v=>v.kind!=='vr'},{k:'close',l:'Dia do fechamento',t:'number',min:1,max:28,def:1,req:1,h:1,if:v=>v.kind!=='vr'},{k:'due',l:'Dia do vencimento',t:'number',min:1,max:28,def:10,req:1,h:1,if:v=>v.kind!=='vr'}]},
 fgoals:{n:'Objetivo',nv:'Novo objetivo financeiro',nk:'name',f:[{k:'kind',l:'Tipo',t:'select',opts:[['meta','Meta de economia'],['reserva','Reserva de emergência']],def:'meta'},{k:'name',l:'Nome',req:1},{k:'target',l:'Valor a alcançar',t:'money',req:1,h:1},{k:'saved',l:'Já guardado',t:'money',h:1},{k:'due',l:'Prazo',t:'date'}],check:r=>r.target<=0?['target','Informe quanto você quer alcançar.']:null},
 invests:{n:'Investimento',nv:'Novo investimento',nk:'name',f:[{k:'name',l:'Nome',req:1},{k:'type',l:'Tipo',t:'select',opts:S(['Renda fixa','Tesouro Direto','Fundos','Ações','FIIs','ETFs','Previdência','Cripto','Outro']),h:1},{k:'inst',l:'Instituição',h:1},{k:'put',l:'Total investido',t:'money',h:1},{k:'now',l:'Valor atual',t:'money',h:1},{k:'at',l:'Atualizado em',t:'date',def:today},{k:'notes',l:'Observações',t:'area'}]},
 recs:{n:'Gravação',nv:'Nova gravação',f:[{k:'title',l:'Programa',req:1,list:()=>Store.all('recs').map(r=>r.title)},{k:'date',l:'Data',t:'date',def:today,req:1,h:1},{k:'status',l:'Situação',t:'select',opts:RST,def:'agendada',h:1},{k:'time',l:'Início',t:'time',h:1},{k:'end',l:'Fim',t:'time',h:1},{k:'acts',l:'Clientes e bancada',t:'acts'},{k:'place',l:'Estúdio ou local'},...REP(REPW),{k:'steps',l:'O que preparar',t:'steps'},{k:'notes',l:'Observações da gravação',t:'area'},{k:'role',l:'O que eu fiz'},{k:'learn',l:'O que aprendi',t:'area'},{k:'star',l:'Gravação marcante',t:'check'}],check:endT},

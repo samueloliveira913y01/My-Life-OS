@@ -172,3 +172,7 @@ body{letter-spacing:-.011em;font-optical-sizing:auto}h2{letter-spacing:-.015em}
 
 /* entrada */
 #gate{min-height:100%;display:grid;place-items:center;padding:32px 20px calc(32px + env(safe-area-inset-bottom,0px))}.gt{width:min(100%,360px);display:grid;gap:14px}.gt h1{font-size:30px}.gt form{display:grid;gap:14px;margin-top:14px}.gt .btn{min-height:46px}.gt .lk{justify-content:center;min-height:44px}.un{position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;opacity:0;padding:0!important;border:0!important;pointer-events:none}
+.chip.av,.wi.av{color:var(--mut)}.chip.av::before{box-shadow:none;background:var(--line)}
+@media(max-width:800px){.mon .chip.av{background:var(--line)}}
+#warn:empty{display:none}#warn .note{margin:0 0 28px}@media(max-width:800px){#warn .note{margin-right:52px}}
+.pre{padding:12px 14px;border-radius:12px;background:var(--soft);font-size:14px;margin:0}

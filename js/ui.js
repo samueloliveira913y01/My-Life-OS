@@ -65,7 +65,7 @@ function ask(t,txt,ok,fn,dan=true){openD(t,`<p>${txt}</p>`,`<span class="sp"></s
 let FORM=null;
 function openForm(c,id,preset={},sub){
  const sc=sub?SUB[c]:F[c],parent=sub&&Store.get('trips',sub),rec=id?(sub?(parent[c]||[]).find(x=>x.id===id):Store.get(c,id)):null;if(id&&!rec)return;
- const v={};for(const f of sc.f)v[f.k]=rec?(f.t==='acts'?recActs(rec):f.k==='status'&&c==='recs'&&!rec.status?(recDone(rec)?'gravada':'agendada'):rec[f.k]):preset[f.k]??(typeof f.def==='function'?f.def():f.def);
+ const v={};for(const f of sc.f)v[f.k]=rec?(f.get?f.get(rec):f.t==='acts'?recActs(rec):f.k==='status'&&c==='recs'&&!rec.status?(recDone(rec)?'gravada':'agendada'):rec[f.k]):preset[f.k]??(typeof f.def==='function'?f.def():f.def);
  const secret=PRIVATE.includes(c)&&Crypt.on(),dk='mlos:draft:'+c+':'+(id||'new'),dr=secret||sub?null:LS.get(dk);
  FORM={c,id,sub,sc,rec,preset,dk:secret||sub?null:dk,v:dr?{...v,...dr}:v};
  openD(id?sc.n:sc.nv,`${dr?`<div class="note"><span class="t">Recuperei o que você tinha começado.</span><button type="button" class="lk" ${A('nodraft')}>Descartar rascunho</button></div>`:''}<form id="form" novalidate autocomplete="off"><div class="fg" id="fg"></div></form>`,
@@ -74,6 +74,7 @@ function openForm(c,id,preset={},sub){
 function drawForm(){const{v,sc,id}=FORM;$('#fg').innerHTML=sc.f.filter(f=>(!f.nw||!id)&&(!f.if||f.if(v))).map(f=>{
  const i='x-'+f.k,x=v[f.k],a=`id="${i}" name="${f.k}"`;let h;
  if(f.t==='check')return`<div class="fld ${f.h?'h':''}">${f.h?'<span class="lb">&nbsp;</span>':''}<label class="inl"><input type="checkbox" ${a} ${x?'checked':''}>${f.l}</label></div>`;
+ if(f.t==='pre')return`<div class="fld"><p class="pre" id="x-pre" role="status">${e(f.txt(v))}</p></div>`;
  if(f.t==='area')h=`<textarea ${a} ${f.big?'style="min-height:220px" class="serif"':''}>${e(x)}</textarea>`;
  else if(f.t==='select'){const op=typeof f.opts==='function'?f.opts(v):f.opts;if(!op.some(o=>o[0]===String(x??'')))v[f.k]=op[0]?.[0]??'';h=`<select ${a}>${op.map(([o,t])=>`<option value="${e(o)}" ${o===String(v[f.k]??'')?'selected':''}>${e(t)}</option>`).join('')}</select>`}
  else if(f.t==='range')h=`<div class="fx"><input type="range" ${a} min="0" max="100" step="5" value="${clamp(x)}"><output class="num" style="min-width:3em;text-align:right">${clamp(x)}%</output></div>`;
@@ -86,7 +87,7 @@ function drawForm(){const{v,sc,id}=FORM;$('#fg').innerHTML=sc.f.filter(f=>(!f.nw
  const L=f.t==='days'||f.t==='steps'||f.t==='acts'?`<span class="lb">${f.l}</span>`:`<label for="${i}">${f.l}</label>`;
  return`<div class="fld ${f.h?'h':''}" data-k="${f.k}">${L}${h}${f.hint?`<small>${f.hint}</small>`:''}</div>`}).join('')}
 function readForm(){const{v,sc}=FORM;for(const f of sc.f){if(f.t==='acts'){v[f.k]=$$('[data-an]').map((x,i)=>({n:x.value,p:$(`[data-ap="${i}"]`).value,b:$(`[data-ab="${i}"]`).value}));continue}if(f.t==='days'){if($('[data-day]'))v[f.k]=$$('[data-day]').filter(x=>x.checked).map(x=>+x.dataset.day);continue}if(f.t==='steps'){if($(`[data-k="${f.k}"]`))v[f.k]=$$('[data-st]').map((x,i)=>({t:x.value,d:$(`[data-sd="${i}"]`).checked?1:0}));continue}const el=$('#x-'+f.k);if(el)v[f.k]=f.t==='check'?el.checked:f.t==='range'?+el.value:el.value}return v}
-dlg.addEventListener('input',ev=>{if(!FORM||!ev.target.closest('#form'))return;readForm();if(FORM.sc.calc)FORM.sc.calc(ev.target.name);if(ev.target.type==='range')ev.target.nextElementSibling.textContent=ev.target.value+'%';if(FORM.dk)LS.set(FORM.dk,FORM.v)});
+dlg.addEventListener('input',ev=>{if(!FORM||!ev.target.closest('#form'))return;readForm();if(FORM.sc.calc)FORM.sc.calc(ev.target.name);if($('#x-pre'))$('#x-pre').textContent=FORM.sc.f.find(f=>f.t==='pre').txt(FORM.v);if(ev.target.type==='range')ev.target.nextElementSibling.textContent=ev.target.value+'%';if(FORM.dk)LS.set(FORM.dk,FORM.v)});
 dlg.addEventListener('change',ev=>{if(!FORM||ev.target.tagName!=='SELECT')return;readForm();if(FORM.sc.f.some(f=>f.if||typeof f.opts==='function'&&f.opts.length)){const id=ev.target.id;drawForm();$('#'+id)?.focus()}});
 dlg.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.dataset?.st!=null){ev.preventDefault();ACT.sta()}else if(ev.key==='Enter'&&(ev.metaKey||ev.ctrlKey)&&FORM){ev.preventDefault();$('#form').requestSubmit()}});
 function fail(k,m){const w=$(`[data-k="${k}"]`);w.insertAdjacentHTML('beforeend',`<small class="er" role="alert">${m}</small>`);const i=w.querySelector('input,select,textarea');i?.setAttribute('aria-invalid','true');i?.focus()}
@@ -96,5 +97,6 @@ dlg.addEventListener('submit',ev=>{ev.preventDefault();if(!FORM)return;const{c,i
   if(f.req&&(x===''||x==null))return fail(f.k,'Preencha este campo.')}r[f.k]=x}
  const er=sc.check?.(r);if(er)return fail(...er);if(sc.fix)r=sc.fix(r,rec);delete r.ex;
  if(sub){const p=Store.get('trips',sub);r.id=id||uid();Store.put('trips',{...p,[c]:id?p[c].map(x=>x.id===id?r:x):[...(p[c]||[]),r]})}
+ else if(c==='tx'&&!id&&v._every==='p'){for(const[k,mx]of[['_n',72],['_k',num(v._n)]]){const x=num(v[k]);if(!Number.isInteger(x)||x<(k==='_n'?2:1)||x>mx)return fail(k,k==='_n'?'Use de 2 a 72 parcelas.':'Precisa ser uma das parcelas da compra.')}const{n,k,vals}=parcs({...v,value:r.value}),g=uid();if(!(vals.at(-1)>0))return fail('value','O valor é baixo demais para tantas parcelas.');for(let i=k;i<=n;i++)Store.put(c,{...r,value:vals[i-1],date:addM(r.date,i-k),grp:g,part:`${i}/${n}`,inst:1})}
  else{const every=v._every,n=every?clamp(v._rep,1,60):1;const g=n>1?uid():'';for(let i=0;i<n;i++){const x={...r};if(i){const k=c==='drev'?'due':'date';if(!x[k])break;x[k]=every==='m'?addM(x[k],i):addD(x[k],every==='w'?7*i:i);if(c==='drev')x.paid=''}if(g){x.grp=g;if(c==='tx')x.part=`${i+1}/${n}`}Store.put(c,x)}}
  if(dk)LS.del(dk);closeD();toast(id?'Alterações salvas':'Salvo')});
