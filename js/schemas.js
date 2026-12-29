@@ -6,6 +6,7 @@ const S=a=>a.map(x=>[x,x]);
 const catsOf=k=>Store.all('cats').filter(c=>c.kind===k).sort((a,b)=>num(a.o)-num(b.o)||String(a.name).localeCompare(b.name));
 const catN=id=>{const c=Store.raw.cats[id];return c&&!c.del?c.name:'Sem categoria'};
 const pick=(c,f='name',none='Nenhum')=>()=>[['',none],...Store.all(c).map(r=>[r.id,r[f]]).sort((a,b)=>String(a[1]).localeCompare(b[1]))];
+const isVR=r=>r.type==='r'?r.acc==='vr':r.card==='vr';
 const nm=(c,id,f='name')=>Store.get(c,id)?.[f]||'';
 const AREAS={Carreira:['Crescimento profissional','Criação Publicitária e Produção','Novas ferramentas','Cursos e especializações'],Financeiro:['Reserva financeira','Investimentos','Construção de patrimônio','Organização de despesas','Metas de renda'],Pessoal:['Experiências','Viagens','Desenvolvimento pessoal','Novos projetos'],'Saúde':['Atividade física e frequência','Alimentação','Bem-estar','Consistência nos hábitos'],Espiritual:['Leitura bíblica','Oração','Devocional','Atividades da igreja']};
 const HOR=[['curto','Curto prazo'],['medio','Médio prazo'],['longo','Longo prazo']];
@@ -50,8 +51,8 @@ tx:{n:'Lançamento',nv:'Novo lançamento',nk:'desc',f:[
  {k:'type',l:'Tipo',t:'select',opts:[['d','Despesa'],['r','Receita']],def:'d',h:1},{k:'value',l:'Valor',t:'money',req:1,h:1},
  {k:'desc',l:'Descrição',req:1},{k:'date',l:'Data',t:'date',req:1,def:today,h:1},
  {k:'cat',l:'Categoria',t:'select',opts:()=>catsOf('gasto').map(c=>[c.id,c.name]),def:'g-11',h:1,if:r=>r.type!=='r'},
- {k:'src',l:'Origem',t:'select',opts:S(['Estágio','DIZER','Freela','Família','Rendimentos','Outros']),h:1,if:r=>r.type==='r'},
- {k:'nat',l:'Natureza',t:'select',opts:[['v','Variável'],['f','Fixa']],def:'v',h:1},{k:'card',l:'Pago com',t:'select',opts:pick('cards','name','Conta, Pix ou dinheiro'),h:1,if:r=>r.type!=='r'},
+ {k:'src',l:'Origem',t:'select',opts:S(['Estágio','DIZER','Freela','Família','Rendimentos','Outros']),h:1,if:r=>r.type==='r'&&r.acc!=='vr'},{k:'acc',l:'Entrou em',t:'select',opts:[['','Conta ou dinheiro'],['vr','VR (recarga)']],h:1,if:r=>r.type==='r'},
+ {k:'nat',l:'Natureza',t:'select',opts:[['v','Variável'],['f','Fixa']],def:'v',h:1},{k:'card',l:'Pago com',t:'select',opts:()=>{const[a,...l]=pick('cards','name','Conta, Pix ou dinheiro')();return[a,['vr','VR (vale-refeição)'],...l]},h:1,if:r=>r.type!=='r'},
  ...REP(REPM),{k:'notes',l:'Observações',t:'area'}],check:r=>r.value<=0?['value','Informe um valor maior que zero.']:null},
 cards:{n:'Cartão',nv:'Novo cartão',nk:'name',f:[{k:'name',l:'Apelido do cartão',req:1,hint:'Só um nome para reconhecer. Não registre o número do cartão.'},{k:'limit',l:'Limite',t:'money',h:0},{k:'close',l:'Dia do fechamento',t:'number',min:1,max:28,def:1,req:1,h:1},{k:'due',l:'Dia do vencimento',t:'number',min:1,max:28,def:10,req:1,h:1}]},
 fgoals:{n:'Objetivo',nv:'Novo objetivo financeiro',nk:'name',f:[{k:'kind',l:'Tipo',t:'select',opts:[['meta','Meta de economia'],['reserva','Reserva de emergência']],def:'meta'},{k:'name',l:'Nome',req:1},{k:'target',l:'Valor a alcançar',t:'money',req:1,h:1},{k:'saved',l:'Já guardado',t:'money',h:1},{k:'due',l:'Prazo',t:'date'}],check:r=>r.target<=0?['target','Informe quanto você quer alcançar.']:null},

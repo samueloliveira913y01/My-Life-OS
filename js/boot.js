@@ -7,5 +7,5 @@ if(Vault.locked())gateLogin(start);
 else if(!self.claude&&Vault.can()&&!LS.get('mlos:asked',0)){Store.load();gateNew(start)}
 else start();
 });
-matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{if(!route)return;drawNav();render()});setInterval(()=>{if(route&&!document.hidden&&G.on()&&!G.run_){G.have.clear();G.need(ui.day.slice(0,7))}},3e5);
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{if(!route)return;drawNav();render()});setInterval(()=>{if(route&&!document.hidden&&G.on()&&!G.run_){G.have.clear();G.need(ui.day.slice(0,7))}},3e5);if(!self.claude)setInterval(()=>{if(route&&!document.hidden)G.pull()},45e3);
 if(!self.claude&&'serviceWorker'in navigator&&/^http/.test(location.protocol)){navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.storage?.persist?.().catch(()=>{})}
