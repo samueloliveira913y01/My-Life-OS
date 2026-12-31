@@ -1,7 +1,7 @@
 'use strict';
 /* ===== Estado da interface ===== */
 const ui=Object.assign({tab:{},f:{},view:'mes',day:today(),fin:today().slice(0,7),wk:wkStart(today()),mo:today().slice(0,7),exm:today().slice(0,7),hw:wkStart(today()),hm:today().slice(0,7),rec:today(),fd:today(),dv:today(),rv:'semana',trip:''},LS.get('mlos:ui',{}),{day:today(),fin:today().slice(0,7),wk:wkStart(today()),mo:today().slice(0,7),exm:today().slice(0,7),hw:wkStart(today()),hm:today().slice(0,7),rec:today(),fd:today(),dv:today()});
-const saveUi=()=>LS.set('mlos:ui',{tab:ui.tab,view:ui.view,rv:ui.rv,trip:ui.trip});
+const saveUi=()=>LS.set('mlos:ui',{tab:ui.tab,enV:ui.enV,view:ui.view,rv:ui.rv,trip:ui.trip});
 const A=(a,o={})=>`data-a="${a}"`+Object.entries(o).map(([k,v])=>` data-${k}="${e(typeof v==='object'?JSON.stringify(v):v)}"`).join('');
 /* ===== Peças ===== */
 const btn=(t,a,o,cls='',i='')=>`<button type="button" class="btn ${cls}" ${A(a,o)}>${i?ic(i):''}${t}</button>`;
@@ -11,7 +11,7 @@ const tag=(t,c='')=>t?`<span class="tag ${c}">${e(t)}</span>`:'';
 const exT=r=>r.ex?tag('Exemplo','ex'):'';
 const prT=p=>p==='alta'?tag('Alta','w'):p==='baixa'?tag('Baixa'):'';
 const bar=(v,l='',over)=>`<div class="bar ${over?'over':''}" role="progressbar" aria-valuenow="${clamp(v)}" aria-valuemin="0" aria-valuemax="100" aria-label="${e(l||'Progresso')}"><i style="width:${clamp(v)}%"></i></div>`;
-const head=(t,p,b='')=>`<header class="head"><div><h1>${t}</h1>${p?`<p>${p}</p>`:''}</div><div class="fx wrap">${b}</div></header>`;
+const head=(t,p,b='')=>`<header class="head">${(i=>i?`<span class="hi">${ic(i)}</span>`:'')(NAV.find(n=>n&&n[0]===route)?.[2])}<div class="ht_"><h1>${t}</h1>${p?`<p>${p}</p>`:''}</div><div class="fx wrap">${b}</div></header>`;
 const card=(t,body,act='',cls='')=>`<section class="card ${cls}"><div class="ct"><h2>${t}</h2>${act}</div>${body}</section>`;
 const empty=(i,t,b='')=>`<div class="empty">${ic(i)}<p>${t}</p>${b}</div>`;
 const none=t=>`<div class="empty s"><p>${t}</p></div>`;
@@ -58,7 +58,7 @@ const dlg=$('#dlg');let onEsc=null;
 function openD(t,body,foot=''){dlg.innerHTML=`<div class="dh"><h2>${t}</h2><button type="button" class="ib" aria-label="Fechar" ${A('close')}>${ic('x')}</button></div><div class="db">${body}</div>${foot?`<div class="df">${foot}</div>`:''}`;tip.classList.remove('on');if(!dlg.open)dlg.showModal()}
 function closeD(){if(dlg.open)dlg.close()}
 dlg.addEventListener('close',()=>{if(dlg.open)return;document.body.append($('#toast'),tip);dlg.innerHTML='';FORM=null;onEsc=null;render()});
-dlg.addEventListener('pointerdown',ev=>{if(ev.target===dlg)closeD()});
+dlg.addEventListener('pointerdown',ev=>{if(ev.target===dlg&&!dlg.classList.contains('play'))closeD()});
 function ask(t,txt,ok,fn,dan=true){openD(t,`<p>${txt}</p>`,`<span class="sp"></span>${btn('Cancelar','close')}<button type="button" class="btn ${dan?'dan':'pri'}" id="ask-ok">${ok}</button>`);$('#ask-ok').onclick=()=>{closeD();fn()}}
 
 /* ===== Formulários ===== */

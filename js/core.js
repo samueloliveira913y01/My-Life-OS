@@ -1,6 +1,6 @@
 'use strict';
 /* ===== Utilidades ===== */
-const VER='10';
+const VER='12';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]||''}</svg>`;
@@ -35,18 +35,20 @@ const WD=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}},del(k){try{localStorage.removeItem(k)}catch{}}};
 
 /* ===== Dados iniciais (u:0 = padrão do app, nunca sobrescreve o que você salvou) ===== */
-const COLLS=['tasks','events','cats','goals','tx','cards','budgets','fgoals','invests','recs','courses','skills','feedback','wins','plan','portfolio','clients','projects','proposals','drev','subjects','absences','exams','sessions','habits','hlog','trips','wishes','journal','letters','reviews','settings','gcal','meals','mplan','devos','prayers'];
+const COLLS=['tasks','events','cats','goals','tx','cards','budgets','fgoals','invests','recs','courses','skills','feedback','wins','plan','portfolio','clients','projects','proposals','drev','subjects','absences','exams','sessions','habits','hlog','trips','wishes','journal','letters','reviews','settings','gcal','meals','mplan','devos','prayers','eng'];
 const PRIVATE=['journal','letters'];
 const DEFAULTS={
  cats:[...['Trabalho','DIZER','Estudos','Finanças','Saúde','Pessoal','Viagens','Fé'].map((name,i)=>({id:'c-'+['trabalho','dizer','estudos','financas','saude','pessoal','viagens','fe'][i],name,kind:'geral',o:i})),
   ...['Moradia','Alimentação','Transporte','Estudos','Saúde','Lazer','Assinaturas','Compras','Viagens','DIZER','Dízimo e ofertas','Outros'].map((name,i)=>({id:'g-'+i,name,kind:'gasto',o:i}))],
- habits:['Acordar no horário planejado','Fazer atividade física','Beber água','Ler','Estudar','Fazer devocional','Organizar o dia','Dormir no horário planejado'].map((name,i)=>({id:'h-'+i,name,days:[0,1,2,3,4,5,6],o:i}))
+ habits:['Acordar no horário planejado','Fazer atividade física','Beber 2 litros de água','Leitura diária','Estudar','Fazer devocional','Organizar o dia','Dormir no horário planejado'].map((name,i)=>({id:'h-'+i,name,days:[0,1,2,3,4,5,6],o:i}))
 };
 
 /* ===== Armazenamento: grava neste aparelho a cada alteração ===== */
 const Store={
  raw:{},ns:LS.get('mlos:ns','local'),failed:false,onchange(){},
- load(){for(const c of COLLS)this.loadC(c)},
+ load(){for(const c of COLLS)this.loadC(c);
+  /* nomes antigos de dois hábitos do app */
+  for(const[id,a,b]of[['h-2','Beber água','Beber 2 litros de água'],['h-3','Ler','Leitura diária']]){const r=this.raw.habits[id];if(r?.u>0&&r.name===a&&!r.del){this.raw.habits[id]={...r,name:b,u:Date.now()};this.persist('habits')}}},
  loadC(c){const o={};for(const r of DEFAULTS[c]||[])o[r.id]={...r,u:0};const s=LS.get(`mlos:${this.ns}:${c}`,{});for(const id in s)if(s[id]&&s[id].id===id)o[id]=s[id];this.raw[c]=o},
  persist(c){const o={};for(const id in this.raw[c])if(this.raw[c][id].u>0)o[id]=this.raw[c][id];const ok=LS.set(`mlos:${this.ns}:${c}`,o);if(!ok&&!this.failed)setTimeout(()=>toast('O navegador não deixou salvar neste aparelho. Exporte um backup em Ajustes.'));this.failed=!ok;return ok},
  switchNs(id){if(this.ns===id)return;const first=this.ns==='local';if(!first)this.raw={};this.ns=id;LS.set('mlos:ns',id);

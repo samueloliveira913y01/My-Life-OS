@@ -67,3 +67,8 @@ Envie os arquivos novos para o mesmo repositório, por cima dos antigos. Seus da
 
 ## Créditos
 Fonte Inter (SIL OFL). Ícones Lucide (ISC). Dados de alimentos: TACO, NEPA/Unicamp.
+
+## Estudos: inglês e portal
+
+- **Inglês:** 44 módulos em 6 trilhas, com aulas, quizzes, conversas, provas, leitura, escrita, fala, pronúncia e revisão. O áudio usa a voz do próprio aparelho.
+- **Portal:** atalhos para o Portal do Aluno e o Moodle, e importação de notas e faltas copiadas do portal. O app não pede nem guarda a senha da faculdade.
